@@ -1,0 +1,10 @@
+name: probe
+on:
+  push:
+    branches: [probe-apis]
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 probe.py
