@@ -216,6 +216,13 @@ def load(data_path, config_path):
         labels = {k.lower(): v for k, v in (cfg.get("labels") or {}).items()}
         r["label"] = labels.get(r["name"].lower(), r["name"])
         repos.append(r)
+    cap = cfg.get("max_members")
+    if cap and len(repos) > cap:
+        # keep the flagship, then recently active repos, then the biggest
+        repos.sort(key=lambda r: (r["kind"] != "bcg", r["days"] > 90, -r["radius"]))
+        dropped = [r["name"] for r in repos[cap:]]
+        repos = repos[:cap]
+        print(f"max_members={cap}: leaving out {', '.join(dropped)}")
     if not any(r["kind"] == "bcg" for r in repos) and repos:
         max(repos, key=lambda r: r["radius"])["kind"] = "bcg"
     for r in repos:
@@ -524,8 +531,9 @@ def annotate_transient(d, sn, fonts):
     line2.append(f'{sn["survey"]}, {sn["date"]}')
     if sn.get("lookback_gyr"):
         g = sn["lookback_gyr"]
-        age = f"{g:.1f} billion" if g >= 1 else f"{round(g * 1000, -1):.0f} million"
-        line3 = f"its light left home {age} years ago · data: {sn.get('broker', 'Fink')} broker"
+        gyr = f"{g:.1f}" if g >= 1 else f"{g:.2f}"
+        line3 = (f"lookback time {gyr} Gyr (flat ΛCDM, H₀ = 70) · "
+                 f"data: {sn.get('broker', 'Fink')} broker")
     else:
         line3 = f"data: {sn.get('broker', 'Fink')} broker"
     bx, by = 30, H - 92

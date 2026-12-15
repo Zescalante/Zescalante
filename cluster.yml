@@ -24,6 +24,10 @@ extra_repos:
 # wrapped in a halo of intracluster light.
 flagship: icl_pipe
 
+# Most galaxies to draw. Past this, the flagship stays, then repos with
+# commits in the last 90 days, then the largest; the rest are left out.
+max_members: 10
+
 # Repos to leave out of the picture (name or owner/name).
 exclude: []
 
