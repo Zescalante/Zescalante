@@ -512,7 +512,7 @@ def annotate_transient(d, sn, fonts):
     d.line([(x - gap - L, y), (x - gap, y)], fill=TICK, width=2)   # finder-chart ticks
     d.line([(x, y - gap - L), (x, y - gap)], fill=TICK, width=2)
     text(d, (x + 9, y - 12), sn["name"], f_tag, TICK, "ld")
-    when = {0: "Tonight's", 1: "Last night's"}.get(sn["age"], "This week's")
+    when = "Last night's" if sn["age"] <= 1 else "This week's"
     kind = f'Type {sn["type"].replace("SN ", "")} supernova' if sn.get("type") and \
         sn["type"].startswith("SN") else "supernova candidate"
     line2 = [kind]
