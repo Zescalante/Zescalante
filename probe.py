@@ -1,36 +1,30 @@
-import json, urllib.request
-def get(url, data=None, n=1500, quiet=False):
-    try:
-        req = urllib.request.Request(url, data=json.dumps(data).encode() if data else None,
-              headers={"Content-Type": "application/json", "User-Agent": "probe"})
-        with urllib.request.urlopen(req, timeout=60) as r:
-            body = r.read().decode("utf-8", "replace")
-            if not quiet:
-                print(f"### {url} {data or ''} -> {r.status}, {len(body)} bytes\n{body[:n]}\n")
-            return body
-    except Exception as e:
-        print(f"### {url} {data or ''} -> ERROR {e}\n")
+import json, urllib.request, datetime as dt
+def post(url, data):
+    req = urllib.request.Request(url, data=json.dumps(data).encode(),
+          headers={"Content-Type": "application/json", "User-Agent": "probe"})
+    with urllib.request.urlopen(req, timeout=90) as r:
+        return json.loads(r.read())
 L = "https://api.lsst.fink-portal.org/api/v1"
-Z = "https://api.ztf.fink-portal.org/api/v1"
-get(L + "/tags", n=4000)
-tags = []
-try:
-    t = json.loads(get(L + "/tags", quiet=True))
-    tags = list(t) if isinstance(t, dict) else [x if isinstance(x, str) else json.dumps(x) for x in t]
-except Exception as e:
-    print("tags parse", e)
-for tag in [x for x in tags if any(k in x.lower() for k in ("sn", "extragal", "transient", "galax", "host"))][:4]:
-    b = get(L + "/tags", {"tag": tag, "n": 3}, n=300)
+start = (dt.datetime.utcnow() - dt.timedelta(days=4)).strftime("%Y-%m-%d %H:%M:%S")
+cols = "r:diaObjectId,r:ra,r:dec,r:band,r:psfFlux,r:midpointMjdTai,r:reliability,f:xm_tns_fullname,f:xm_tns_type,f:xm_tns_redshift,f:xm_mangrove_HyperLEDA_name,f:xm_legacydr8_zphot,f:clf_snnSnVsOthers_score,f:clf_earlySNIa_score"
+for tag in ["snia_in_tns", "in_tns", "most_likely_sn", "sn_near_galaxy_candidate"]:
     try:
-        rec = json.loads(b)
-        if rec:
-            print("KEYS", tag, sorted(rec[0].keys())[:200])
-            print("SAMPLE", {k: v for k, v in rec[0].items() if not isinstance(v, (list, dict)) and len(str(v)) < 80})
+        t0 = dt.datetime.now()
+        rec = post(L + "/tags", {"tag": tag, "n": 300, "startdate": start, "columns": cols})
+        print(f"### {tag}: {len(rec)} alerts in {(dt.datetime.now()-t0).seconds}s")
+        named = {}
+        for x in rec:
+            nm = x.get("f:xm_tns_fullname")
+            if nm and nm != "nan":
+                named.setdefault(nm, x)
+        print("   distinct TNS names:", len(named))
+        for nm, x in list(named.items())[:8]:
+            print("   ", nm, x.get("f:xm_tns_type"), x.get("f:xm_tns_redshift"), x.get("r:band"),
+                  round(31.4 - 2.5 * __import__("math").log10(max(x["r:psfFlux"], 1)), 2) if x.get("r:psfFlux") else None,
+                  x.get("r:midpointMjdTai"), x.get("f:xm_mangrove_HyperLEDA_name"))
+        if not named and rec:
+            x = rec[0]; print("    first:", {k: x.get(k) for k in cols.split(",")})
+        mjds = [x["r:midpointMjdTai"] for x in rec if x.get("r:midpointMjdTai")]
+        if mjds: print("    mjd range", min(mjds), max(mjds))
     except Exception as e:
-        print("parse", e)
-b = get(Z + "/latests", {"class": "SN candidate", "n": 3}, quiet=True)
-rec = json.loads(b)
-print("ZTF KEYS", sorted(rec[0].keys()))
-print("ZTF SAMPLE", {k: v for k, v in rec[0].items() if k.startswith(("i:objectId", "i:ra", "i:dec", "i:magpsf", "i:fid", "i:jd", "d:tns", "v:", "d:mangrove", "d:roid", "d:rf_snia", "d:snn"))})
-get(Z + "/classes", n=3000)
-get(Z + "/resolver", {"resolver": "tns", "name": rec[0]["i:objectId"], "reverse": True}, n=800)
+        print(f"### {tag}: ERROR {e}")
