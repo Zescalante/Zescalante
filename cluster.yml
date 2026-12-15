@@ -1,0 +1,17 @@
+# Settings for the galaxy-cluster banner.
+
+# The repo drawn as the giant elliptical at the cluster's centre (the BCG),
+# wrapped in a halo of intracluster light.
+flagship: icl_pipe
+
+# Repos to leave out of the picture.
+exclude: []
+
+# Force a galaxy type for a repo: spiral | elliptical | irregular
+overrides: {}
+
+# Short labels shown under galaxies (defaults to the repo name).
+labels:
+  DATA1030-Final-Project: DATA1030
+  DATA1050-SQL-Project: DATA1050-SQL
+  Zescalante: this profile
