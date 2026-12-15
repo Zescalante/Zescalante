@@ -46,7 +46,4 @@ The galaxies are Sérsic light profiles (a double Sérsic for the central galaxy
 
 ## Get in touch
 
-<!-- Add your links here, for example:
-[LinkedIn](https://www.linkedin.com/in/your-handle) · [Email](mailto:you@example.com)
--->
-Open to data science roles. The best way to reach me is through the links on my GitHub profile.
+Open to data science roles. Find me on [LinkedIn](https://www.linkedin.com/in/zacharias-escalante/).
