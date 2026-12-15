@@ -35,6 +35,10 @@ overrides: {}
 size_scale:
   neetcode-submissions: 0.6
 
+# Override the language GitHub detects for a repo.
+languages:
+  lovoccs_pipe: Python
+
 # Short labels shown under galaxies (defaults to the repo name).
 labels:
   DATA1030-Final-Project: DATA1030

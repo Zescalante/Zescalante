@@ -211,6 +211,8 @@ def load(data_path, config_path):
         sizes = {k.lower(): v for k, v in (cfg.get("size_scale") or {}).items()}
         r["radius"] = (12 + 9.5 * math.log2(1 + activity)) * sizes.get(r["name"].lower(), 1.0)
         r["kind"] = classify(r, cfg, user)
+        langs = {k.lower(): v for k, v in (cfg.get("languages") or {}).items()}
+        r["language"] = langs.get(r["name"].lower(), r.get("language"))
         labels = {k.lower(): v for k, v in (cfg.get("labels") or {}).items()}
         r["label"] = labels.get(r["name"].lower(), r["name"])
         repos.append(r)
