@@ -101,7 +101,7 @@ def git_stats(full_name, patterns, workdir):
     """Your commit count, lines added and first/last commit dates in a repo."""
     dest = Path(workdir) / full_name.replace("/", "__")
     url = f"https://github.com/{full_name}.git"
-    subprocess.run(["git", "clone", "--quiet", "--filter=blob:none", "--no-checkout",
+    subprocess.run(["git", "clone", "--quiet", "--filter=blob:limit=512k", "--no-checkout",
                     url, str(dest)], check=True, timeout=900)
     authors = [f"--author={p}" for p in patterns]
     log = subprocess.run(

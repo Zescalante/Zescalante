@@ -2,7 +2,7 @@ name: Update galaxy cluster
 
 on:
   schedule:
-    - cron: "17 7 * * 1"   # every Monday, 07:17 UTC
+    - cron: "23 14 * * *"   # daily, 14:23 UTC (Fink publishes the night's alerts ~12 h after)
   workflow_dispatch:        # "Run workflow" button in the Actions tab
   push:
     branches: [main]
@@ -21,6 +21,8 @@ concurrency:
 jobs:
   render:
     runs-on: ubuntu-latest
+    env:
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
       - uses: actions/checkout@v5
 
@@ -32,22 +34,32 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
+      - name: Restore the last supernova
+        run: |
+          mkdir -p data
+          git fetch --depth=1 origin output 2>/dev/null \
+            && git show origin/output:transient.json > data/transient.json \
+            || echo "No previous supernova."
+
       - name: Collect repo data
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python scripts/fetch_repos.py
+
+      - name: Find last night's supernova
+        continue-on-error: true
+        run: python scripts/fetch_transient.py
 
       - name: Render the cluster
         run: python scripts/render_cluster.py
 
-      - name: Commit if anything changed
+      - name: Publish to the output branch
         run: |
+          mkdir out
+          cp assets/cluster.webp data/repos.json out/
+          cp data/transient.json out/ 2>/dev/null || true
+          cd out
+          git init -q -b output
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/repos.json assets/cluster.webp
-          if git diff --staged --quiet; then
-            echo "No changes."
-          else
-            git commit -m "Update galaxy cluster"
-            git push
-          fi
+          git add .
+          git commit -qm "Galaxy cluster for $(date -u +%F)"
+          git push -qf "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" output

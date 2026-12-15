@@ -12,6 +12,9 @@ Each repo becomes a galaxy:
                    BCG        = the flagship repo at the centre
   * infalling   -> repos owned by someone else that you contributed to
                    (and forks) fall into the cluster trailing tidal tails
+  * supernova   -> a real supernova from last night's Rubin alerts
+                   (data/transient.json, see fetch_transient.py), placed
+                   in the galaxy of the most recently updated repo
 
 Light profiles are Sersic models: the BCG is a double-Sersic fit
 (de Vaucouleurs core + exponential intracluster light), ellipticals carry
@@ -220,7 +223,8 @@ def load(data_path, config_path):
     return repos, today, user
 
 
-RESERVED = [(0, 0, 400, 90), (W - 360, H - 100, W, H), (W - 110, 0, W, 110)]  # header, legend, compass
+# header, colour-bar legend, compass, supernova caption
+RESERVED = [(0, 0, 400, 90), (W - 360, H - 100, W, H), (W - 110, 0, W, 110), (0, H - 108, 640, H)]
 
 
 def label_width(r):
@@ -467,7 +471,70 @@ def text(d, xy, s, font, fill, anchor="la"):
     d.text((x, y), s, font=font, fill=fill, anchor=anchor)
 
 
-def annotate(rgb, repos, today, user):
+# -------------------------------------------------------------- supernova
+SN_COLOUR = np.array((0.85, 0.95, 1.25), np.float32)
+TICK = (150, 215, 255, 235)
+
+
+def load_transient(path, today):
+    """Last night's supernova, if one was seen in the past week."""
+    try:
+        sn = json.loads(Path(path).read_text())
+        age = (today - dt.date.fromisoformat(sn["date"])).days
+    except (OSError, ValueError, KeyError):
+        return None
+    if not 0 <= age <= 7:
+        return None
+    sn["age"] = age
+    return sn
+
+
+def place_transient(sn, repos, user):
+    """Put the supernova in the galaxy of the most recently updated repo."""
+    hosts = [r for r in repos if r["name"].lower() != user.lower()] or repos
+    host = min(hosts, key=lambda r: (r["days"], -r["radius"]))
+    rng = seeded(sn["name"], "sn")
+    ang = rng.uniform(0, 2 * math.pi)
+    dist = host["radius"] * rng.uniform(0.6, 0.85)
+    sn["x"] = host["x"] + dist * math.cos(ang)
+    sn["y"] = host["y"] + dist * math.sin(ang) * 0.75
+    sn["host"] = host["label"]
+
+
+def draw_transient(cv, sn):
+    cv.gauss(sn["x"], sn["y"], 1.9, 14.0, SN_COLOUR)
+    cv.gauss(sn["x"], sn["y"], 5.0, 0.5, SN_COLOUR)
+
+
+def annotate_transient(d, sn, fonts):
+    f_bold, f_small, f_tag = fonts
+    x, y, gap, L = sn["x"], sn["y"], 8, 16
+    d.line([(x - gap - L, y), (x - gap, y)], fill=TICK, width=2)   # finder-chart ticks
+    d.line([(x, y - gap - L), (x, y - gap)], fill=TICK, width=2)
+    text(d, (x + 9, y - 12), sn["name"], f_tag, TICK, "ld")
+    when = {0: "Tonight's", 1: "Last night's"}.get(sn["age"], "This week's")
+    kind = f'Type {sn["type"].replace("SN ", "")} supernova' if sn.get("type") and \
+        sn["type"].startswith("SN") else "supernova candidate"
+    line2 = [kind]
+    if sn.get("redshift"):
+        line2.append(f'z = {sn["redshift"]:.3f}')
+    line2.append(f'{sn["band"]} = {sn["mag"]} mag')
+    line2.append(f'{sn["survey"]}, {sn["date"]}')
+    if sn.get("lookback_gyr"):
+        g = sn["lookback_gyr"]
+        age = f"{g:.1f} billion" if g >= 1 else f"{round(g * 1000, -1):.0f} million"
+        line3 = f"its light left home {age} years ago · data: {sn.get('broker', 'Fink')} broker"
+    else:
+        line3 = f"data: {sn.get('broker', 'Fink')} broker"
+    bx, by = 30, H - 92
+    d.line([(bx, by + 11), (bx + 14, by + 11)], fill=TICK, width=2)
+    d.line([(bx + 7, by + 4), (bx + 7, by + 18)], fill=TICK, width=2)
+    text(d, (bx + 24, by), f'{when} supernova: {sn["name"]}', f_bold, (234, 238, 246, 240))
+    text(d, (bx, by + 30), " · ".join(line2), f_small, (165, 175, 192, 225))
+    text(d, (bx, by + 54), line3, f_small, (165, 175, 192, 225))
+
+
+def annotate(rgb, repos, today, user, sn=None):
     im = Image.fromarray(rgb).convert("RGBA")
     layer = Image.new("RGBA", im.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(layer)
@@ -497,6 +564,11 @@ def annotate(rgb, repos, today, user):
     d.line([(cxn, cyn), (cxn - L, cyn)], fill=grey, width=2)
     text(d, (cxn, cyn - L - 4), "N", f_meta, grey, "md")
     text(d, (cxn - L - 6, cyn), "E", f_meta, grey, "rm")
+    if sn:
+        f_bold = ImageFont.truetype(str(FONT_DIR / "DejaVuSans-Bold.ttf"), 19)
+        f_small = ImageFont.truetype(str(FONT_DIR / "DejaVuSansMono.ttf"), 15)
+        f_tag = ImageFont.truetype(str(FONT_DIR / "DejaVuSansMono.ttf"), 15)
+        annotate_transient(d, sn, (f_bold, f_small, f_tag))
     im = Image.alpha_composite(im, layer)
     mask = Image.new("L", im.size, 0)
     ImageDraw.Draw(mask).rounded_rectangle([0, 0, W - 1, H - 1], radius=18, fill=255)
@@ -504,15 +576,22 @@ def annotate(rgb, repos, today, user):
     return im
 
 
-def render(data_path, config_path, out_path):
+def render(data_path, config_path, out_path, transient_path=None):
     repos, today, user = load(data_path, config_path)
     layout(repos)
     incl = spiral_inclinations(repos)
+    sn = load_transient(transient_path, today) if transient_path else None
+    if sn:
+        place_transient(sn, repos, user)
     cv = Canvas()
     stars = draw_background(cv)
     for r in sorted(repos, key=lambda r: r["kind"] != "bcg"):
         draw_galaxy(cv, r, incl.get(r["name"]))
-    annotate(finish(cv, stars), repos, today, user).save(out_path, quality=90, method=6)
+    if sn:
+        draw_transient(cv, sn)
+    annotate(finish(cv, stars), repos, today, user, sn).save(out_path, quality=90, method=6)
+    if sn:
+        print(f'supernova {sn["name"]} drawn in {sn["host"]}')
     return repos
 
 
@@ -521,7 +600,8 @@ if __name__ == "__main__":
     ap.add_argument("--data", default=ROOT / "data" / "repos.json")
     ap.add_argument("--config", default=ROOT / "cluster.yml")
     ap.add_argument("--out", default=ROOT / "assets" / "cluster.webp")
+    ap.add_argument("--transient", default=ROOT / "data" / "transient.json")
     a = ap.parse_args()
-    for r in render(a.data, a.config, a.out):
+    for r in render(a.data, a.config, a.out, a.transient):
         print(f'{r["name"]:28s} {r["kind"]:10s} R={r["radius"]:5.1f} '
               f'last={r["days"]:4d}d span={r["span"]}d infalling={r["infalling"]}')

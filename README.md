@@ -3,9 +3,9 @@
 **Astrophysics PhD moving into data science.** I build pipelines and models for large, messy data. My PhD at Brown measured the faint light that fills galaxy clusters, which meant terabyte-scale survey images, catalogues of millions of objects, and code that had to run reliably on an HPC cluster. I'm now bringing that toolkit to data science.
 
 <p align="center">
-  <img src="assets/cluster.webp" width="100%" alt="My GitHub repositories drawn as a galaxy cluster. Each galaxy is a repo, sized by how much work I put into it and coloured by how recently I committed. My dissertation pipeline, icl_pipe, sits at the centre.">
+  <img src="https://raw.githubusercontent.com/Zescalante/Zescalante/output/cluster.webp" width="100%" alt="My GitHub repositories drawn as a galaxy cluster. Each galaxy is a repo, sized by how much work I put into it and coloured by how recently I committed. My dissertation pipeline, icl_pipe, sits at the centre.">
 </p>
-<p align="center"><sub>My GitHub, drawn as a galaxy cluster. Every galaxy is a repo, and the picture redraws itself every week. <a href="#how-to-read-the-cluster">How to read it</a></sub></p>
+<p align="center"><sub>My GitHub, drawn as a galaxy cluster. Every galaxy is a repo, and each morning a real supernova from the previous night's sky lights up whichever one I worked on most recently. <a href="#how-to-read-the-cluster">How to read it</a></sub></p>
 
 ## What I work with
 
@@ -42,8 +42,9 @@
 | Irregular | A short burst |
 | Giant at the centre, wrapped in a diffuse glow | My flagship project, drawn as a brightest cluster galaxy with intracluster light: the thing my PhD measured |
 | Tidal tail | A repo owned by someone else that I contributed to, falling into the cluster |
+| Bright point with tick marks | A real supernova from last night, picked from the Vera C. Rubin Observatory's alert stream via the [Fink](https://fink-broker.org) broker (the nearest spectroscopically confirmed one when there is one), placed in the repo I touched most recently |
 
-The galaxies are Sérsic light profiles (a double Sérsic for the central galaxy, with faint merger shells), convolved with a PSF and displayed with a Lupton asinh stretch. Every Monday a GitHub Action re-reads my commit history and redraws the image, so new work shows up on its own. The code is in [`scripts/`](scripts/) and the settings are in [`cluster.yml`](cluster.yml).
+The galaxies are Sérsic light profiles (a double Sérsic for the central galaxy, with faint merger shells), convolved with a PSF and displayed with a Lupton asinh stretch. Every day a GitHub Action re-reads my commit history, asks Fink for the previous night's supernovae and redraws the image, so new work (and new explosions) show up on their own. The code is in [`scripts/`](scripts/) and the settings are in [`cluster.yml`](cluster.yml).
 
 </details>
 
