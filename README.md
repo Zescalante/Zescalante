@@ -13,7 +13,6 @@
 |---|---|
 | **Languages & data** | Python (pandas, NumPy, scikit-learn), SQL (MySQL), Bash and the Linux command line |
 | **Machine learning** | Classification and regression: logistic regression, SVMs, k-NN, random forests, fully-connected and convolutional neural networks |
-| **Causal inference** | DAG-based identification, fixed-effects designs, pre-trend and sensitivity checks |
 | **Scale** | HPC pipelines over terabyte-scale imaging and catalogues of millions of objects |
 | **Domain** | Observational cosmology: galaxy clusters, intracluster light, the LoVoCCS survey |
 
