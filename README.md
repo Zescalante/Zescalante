@@ -12,13 +12,16 @@
 | | |
 |---|---|
 | **Languages & data** | Python (pandas, NumPy, scikit-learn), SQL (MySQL), Bash |
-| **Machine learning** | Classification and regression: logistic regression, SVMs, k-NN, random forests, fully-connected and convolutional neural networks |
+| **Machine learning** | Classification and regression: logistic regression, SVMs, k-NN, random forests, fully-connected and convolutional neural networks; transformers in PyTorch |
+| **Causal inference** | DAG-based identification, fixed-effects designs, pre-trend and sensitivity checks |
 | **Scale** | HPC pipelines over terabyte-scale imaging and catalogues of millions of objects |
 | **Domain** | Observational cosmology: galaxy clusters, intracluster light, the LoVoCCS survey |
 
 ## Selected work
 
 - **[icl_pipe](https://github.com/Zescalante/icl_pipe)**: my dissertation pipeline. It iteratively models and subtracts each cluster's brightest galaxy to isolate the intracluster light in LoVoCCS observations, propagates errors through every product, and was validated against independent studies. ([Dissertation](https://repository.library.brown.edu/studio/item/bdr:fntvtnsr/))
+- **[Do Steam discounts drive lasting engagement?](https://github.com/Zescalante/steam-discount-causal)** *(in progress)*: a causal-inference study of whether discounts build lasting player engagement or just a temporary spike, with assumptions laid out in an explicit DAG and game and time fixed effects to block confounding paths.
+- **[A GPT from scratch](https://github.com/Zescalante/neetcode-gpt)**: self-attention, transformer blocks, a BPE tokenizer, a KV cache and a training loop, each written by hand while working through the NeetCode ML course.
 - **[Star/galaxy classification](https://github.com/Zescalante/DATA1030-Final-Project)**: end-to-end machine learning on a source catalogue from the Abell 3266 field: EDA, feature engineering, four tuned classifiers and a feature-importance analysis.
 - **[Redshifts of lensed galaxies](https://github.com/jade-ducharme/PHYS2550-Final-Project)**: team project predicting the redshifts of galaxies lensed by clusters with fully-connected and 1D convolutional networks, benchmarked against photometric redshifts.
 - **[Relational database design](https://github.com/Zescalante/DATA1050-SQL-Project)**: a normalised MySQL schema with queries, a stored procedure and a trigger.

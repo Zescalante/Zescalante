@@ -205,7 +205,8 @@ def load(data_path, config_path):
         r["days"] = max((today - last).days, 0)
         r["infalling"] = r.get("fork", False) or (r.get("owner", user).lower() != user.lower())
         activity = r["commits"] + r.get("additions", 0) / 250
-        r["radius"] = 12 + 9.5 * math.log2(1 + activity)
+        sizes = {k.lower(): v for k, v in (cfg.get("size_scale") or {}).items()}
+        r["radius"] = (12 + 9.5 * math.log2(1 + activity)) * sizes.get(r["name"].lower(), 1.0)
         r["kind"] = classify(r, cfg, user)
         labels = {k.lower(): v for k, v in (cfg.get("labels") or {}).items()}
         r["label"] = labels.get(r["name"].lower(), r["name"])
@@ -219,11 +220,34 @@ def load(data_path, config_path):
     return repos, today, user
 
 
-def layout(repos):
+RESERVED = [(0, 0, 400, 90), (W - 360, H - 100, W, H), (W - 110, 0, W, 110)]  # header, legend, compass
+
+
+def label_width(r):
+    f_name = ImageFont.truetype(str(FONT_DIR / "DejaVuSans-Bold.ttf"), 23)
+    f_meta = ImageFont.truetype(str(FONT_DIR / "DejaVuSansMono.ttf"), 17)
+    d = ImageDraw.Draw(Image.new("L", (1, 1)))
+    return max(d.textlength(r["label"], font=f_name), d.textlength(meta_text(r), font=f_meta))
+
+
+def footprint(r, x, y):
+    """Bounding box of a galaxy plus its two-line label underneath."""
+    R = r["radius"]
+    half = max(R, r["lw"] / 2)
+    return (x - half, y - R, x + half, y + R * (0.9 if r["kind"] == "bcg" else 1.0) + 62)
+
+
+def overlaps(a, b, pad):
+    return not (a[2] + pad < b[0] or b[2] + pad < a[0] or a[3] + pad < b[1] or b[3] + pad < a[1])
+
+
+def try_layout(repos, scale):
+    for r in repos:
+        r["radius"] = r["base_radius"] * scale
     bcg = next(r for r in repos if r["kind"] == "bcg")
     cx, cy = W * 0.5, H * 0.47
     bcg["x"], bcg["y"] = cx, cy
-    placed = [bcg]
+    boxes = [footprint(bcg, cx, cy)]
     others = sorted((r for r in repos if r is not bcg),
                     key=lambda r: hashlib.sha256(r["name"].encode()).hexdigest())
     n = max(len(others), 1)
@@ -231,24 +255,37 @@ def layout(repos):
     for i, r in enumerate(others):
         rng = seeded(r["name"], "pos")
         slot = base + 2 * math.pi * i / n
-        R = r["radius"]
-        for attempt in range(4000):
-            spread = 0.35 + attempt / 1000
+        for attempt in range(3000):
+            spread = 0.35 + attempt / 600
             ang = slot + rng.normal(0, spread * math.pi / n)
-            frac = rng.uniform(0.6, 1.0)
-            x = cx + math.cos(ang) * frac * (W * 0.40)
-            y = cy + math.sin(ang) * frac * (H * 0.38)
-            if not (R + 40 < x < W - R - 40 and R + 70 < y < H - R - 80):
+            frac = rng.uniform(0.45, 1.0)
+            x = cx + math.cos(ang) * frac * (W * 0.44)
+            y = cy + math.sin(ang) * frac * (H * 0.42)
+            box = footprint(r, x, y)
+            if box[0] < 14 or box[1] < 14 or box[2] > W - 14 or box[3] > H - 10:
                 continue
-            if all(math.hypot(x - p["x"], y - p["y"]) > (R + p["radius"]) * 1.15 + 95
-                   for p in placed):
-                r["x"], r["y"] = x, y
-                placed.append(r)
-                break
+            if any(overlaps(box, b, 18) for b in boxes) or \
+               any(overlaps(box, b, 6) for b in RESERVED):
+                continue
+            r["x"], r["y"] = x, y
+            boxes.append(box)
+            break
         else:
-            r["x"], r["y"] = cx + (i + 1) * 120, cy
-            placed.append(r)
-    return placed
+            return False
+    return True
+
+
+def layout(repos):
+    """Place galaxies around the BCG, shrinking everything until they all fit."""
+    for r in repos:
+        r["base_radius"] = r["radius"]
+        r["lw"] = label_width(r)
+    scale = 1.0
+    for _ in range(25):
+        if try_layout(repos, scale):
+            return repos
+        scale *= 0.93
+    raise RuntimeError("could not fit every galaxy; exclude some repos in cluster.yml")
 
 
 # ---------------------------------------------------------------- drawing
@@ -330,6 +367,9 @@ def draw_spiral(cv, x, y, R, col, warm, rng, pa, cos_i):
     if cos_i < 0.6:
         # dust lane along the midplane, offset toward the near side
         g = layer.grid(x, y, h * 6)
+        if g is None:
+            cv.img += layer.img
+            return
         region, dx, dy = g
         c, s = math.cos(pa), math.sin(pa)
         u = dx * c + dy * s
@@ -353,9 +393,9 @@ def draw_galaxy(cv, r, cos_i=None):
         draw_bcg(cv, x, y, R, col, warm, rng, pa)
     elif kind == "elliptical":
         q = rng.uniform(0.6, 0.92)
-        re = R / 2.8
-        cv.sersic(x, y, re, 4, q, pa, 0.9, col)
-        cv.shells(x, y, re, 4, q, pa, 0.9, col, rng, count=int(rng.integers(2, 5)))
+        re = R / 3.4
+        cv.sersic(x, y, re, 4, q, pa, 0.75, col, extent=9)
+        cv.shells(x, y, re, 4, q, pa, 0.75, col, rng, count=int(rng.integers(2, 5)))
     elif kind == "spiral":
         if cos_i is None:
             cos_i = rng.uniform(0.1, 1.0)
@@ -410,6 +450,17 @@ def finish(cv, stars, seed=7):
     return (lupton(img) * 255).astype(np.uint8)
 
 
+def meta_text(r):
+    meta = f'{r["commits"]} commit{"s" if r["commits"] != 1 else ""}'
+    if r.get("language"):
+        meta += f' · {r["language"]}'
+    if r.get("infalling") and not r.get("fork"):
+        meta += " · contributor"
+    elif r.get("fork"):
+        meta += " · fork"
+    return meta
+
+
 def text(d, xy, s, font, fill, anchor="la"):
     x, y = xy
     d.text((x + 1, y + 1), s, font=font, fill=(0, 0, 0, 170), anchor=anchor)
@@ -425,16 +476,9 @@ def annotate(rgb, repos, today, user):
     f_head = ImageFont.truetype(str(FONT_DIR / "DejaVuSansMono.ttf"), 20)
     bright, dim = (234, 238, 246, 240), (165, 175, 192, 225)
     for r in repos:
-        y0 = r["y"] + r["radius"] * (1.0 if r["kind"] != "bcg" else 0.9) + 12
-        meta = f'{r["commits"]} commit{"s" if r["commits"] != 1 else ""}'
-        if r.get("language"):
-            meta += f' · {r["language"]}'
-        if r.get("infalling") and not r.get("fork"):
-            meta += " · contributor"
-        elif r.get("fork"):
-            meta += " · fork"
+        y0 = r["y"] + r["radius"] * (1.0 if r["kind"] != "bcg" else 0.9) + 8
         text(d, (r["x"], y0), r["label"], f_name, bright, "ma")
-        text(d, (r["x"], y0 + 29), meta, f_meta, dim, "ma")
+        text(d, (r["x"], y0 + 29), meta_text(r), f_meta, dim, "ma")
     text(d, (30, 26), f"{user.upper()} CLUSTER", f_head, (224, 230, 240, 235))
     text(d, (30, 54), f"{len(repos)} members · updated {today.isoformat()}", f_meta, dim)
     # colour bar legend: last commit

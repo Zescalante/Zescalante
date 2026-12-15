@@ -30,9 +30,16 @@ exclude: []
 # Force a galaxy type for a repo: spiral | elliptical | irregular
 overrides: {}
 
+# Make a repo's galaxy bigger or smaller than its activity alone would
+# (1.0 = unchanged). Useful for auto-synced repos with many tiny commits.
+size_scale:
+  neetcode-submissions: 0.6
+
 # Short labels shown under galaxies (defaults to the repo name).
 labels:
   DATA1030-Final-Project: DATA1030
   DATA1050-SQL-Project: DATA1050-SQL
   PHYS2550-Final-Project: PHYS2550
   Zescalante: this profile
+  DATA1030-Fall2024: DATA1030 coursework
+  steam-discount-causal: steam-discount-causal
