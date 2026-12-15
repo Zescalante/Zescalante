@@ -1,37 +1,36 @@
-import json, urllib.request, urllib.parse, datetime as dt
-def get(url, data=None, n=1500):
+import json, urllib.request
+def get(url, data=None, n=1500, quiet=False):
     try:
         req = urllib.request.Request(url, data=json.dumps(data).encode() if data else None,
               headers={"Content-Type": "application/json", "User-Agent": "probe"})
-        with urllib.request.urlopen(req, timeout=40) as r:
+        with urllib.request.urlopen(req, timeout=60) as r:
             body = r.read().decode("utf-8", "replace")
-            print(f"### {url} {data or ''} -> {r.status}, {len(body)} bytes\n{body[:n]}\n")
+            if not quiet:
+                print(f"### {url} {data or ''} -> {r.status}, {len(body)} bytes\n{body[:n]}\n")
             return body
     except Exception as e:
         print(f"### {url} {data or ''} -> ERROR {e}\n")
-for u in ["https://api.lsst.fink-portal.org/swagger.json", "https://api.lsst.fink-portal.org/apispec_1.json",
-          "https://api.ztf.fink-portal.org/swagger.json", "https://api.fink-portal.org/swagger.json"]:
-    b = get(u, n=200)
-    if b and b.strip().startswith("{"):
-        spec = json.loads(b)
-        defs = spec.get("definitions", {})
-        for p, v in spec.get("paths", {}).items():
-            for m, d in v.items():
-                if not isinstance(d, dict):
-                    continue
-                params = []
-                for x in d.get("parameters", []):
-                    if "schema" in x and "$ref" in x["schema"]:
-                        ref = x["schema"]["$ref"].split("/")[-1]
-                        props = defs.get(ref, {}).get("properties", {})
-                        params += [f"{k}: {str(pv.get('description',''))[:90]}" for k, pv in props.items()]
-                    else:
-                        params.append(x.get("name"))
-                print("   ", m.upper(), p, d.get("summary", ""))
-                if any(k in p for k in ("latest", "tag", "class", "object", "anomal", "statistic", "resolver")):
-                    for q in params:
-                        print("        -", q)
-get("https://api.ztf.fink-portal.org/api/v1/latests", {"class": "SN candidate", "n": "3"}, 2500)
-get("https://api.ztf.fink-portal.org/api/v1/latests", {"class": "Early SN Ia candidate", "n": "3"}, 2500)
-get("https://api.alerce.online/ztf/v1/objects?classifier=lc_classifier&class=SNIa&order_by=lastmjd&order_mode=DESC&page_size=3", None, 2000)
-get("https://ssd-api.jpl.nasa.gov/cad.api?date-min=now&date-max=%2B7&dist-max=5LD&sort=dist", None, 1500)
+L = "https://api.lsst.fink-portal.org/api/v1"
+Z = "https://api.ztf.fink-portal.org/api/v1"
+get(L + "/tags", n=4000)
+tags = []
+try:
+    t = json.loads(get(L + "/tags", quiet=True))
+    tags = list(t) if isinstance(t, dict) else [x if isinstance(x, str) else json.dumps(x) for x in t]
+except Exception as e:
+    print("tags parse", e)
+for tag in [x for x in tags if any(k in x.lower() for k in ("sn", "extragal", "transient", "galax", "host"))][:4]:
+    b = get(L + "/tags", {"tag": tag, "n": 3}, n=300)
+    try:
+        rec = json.loads(b)
+        if rec:
+            print("KEYS", tag, sorted(rec[0].keys())[:200])
+            print("SAMPLE", {k: v for k, v in rec[0].items() if not isinstance(v, (list, dict)) and len(str(v)) < 80})
+    except Exception as e:
+        print("parse", e)
+b = get(Z + "/latests", {"class": "SN candidate", "n": 3}, quiet=True)
+rec = json.loads(b)
+print("ZTF KEYS", sorted(rec[0].keys()))
+print("ZTF SAMPLE", {k: v for k, v in rec[0].items() if k.startswith(("i:objectId", "i:ra", "i:dec", "i:magpsf", "i:fid", "i:jd", "d:tns", "v:", "d:mangrove", "d:roid", "d:rf_snia", "d:snn"))})
+get(Z + "/classes", n=3000)
+get(Z + "/resolver", {"resolver": "tns", "name": rec[0]["i:objectId"], "reverse": True}, n=800)
