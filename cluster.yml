@@ -1,10 +1,30 @@
-# Settings for the galaxy-cluster banner.
+# Settings for the galaxy-cluster banner (see README "How to read the cluster").
+
+user: Zescalante
+
+# Which commits count as yours. Each is a case-insensitive pattern matched
+# against the commit author's name and email, so commits made from machines
+# whose email isn't linked to GitHub (e.g. an HPC login node) still count.
+author_patterns:
+  - Zescalante
+  - Zacharias Escalante
+  - zacharias_escalante
+  - zescalan@
+
+# Also draw public repos owned by others that you contributed to.
+include_contributions: true
+
+# Repos owned by others to include even if GitHub's contribution search
+# misses them (owner/name).
+extra_repos:
+  - astroenglert/lovoccs_pipe
+  - jade-ducharme/PHYS2550-Final-Project
 
 # The repo drawn as the giant elliptical at the cluster's centre (the BCG),
 # wrapped in a halo of intracluster light.
 flagship: icl_pipe
 
-# Repos to leave out of the picture.
+# Repos to leave out of the picture (name or owner/name).
 exclude: []
 
 # Force a galaxy type for a repo: spiral | elliptical | irregular
@@ -14,5 +34,5 @@ overrides: {}
 labels:
   DATA1030-Final-Project: DATA1030
   DATA1050-SQL-Project: DATA1050-SQL
-  Zescalante: this profile
   PHYS2550-Final-Project: PHYS2550
+  Zescalante: this profile

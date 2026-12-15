@@ -195,7 +195,8 @@ def load(data_path, config_path):
     today = dt.date.fromisoformat(data.get("generated", dt.date.today().isoformat()))
     repos = []
     for r in data["repos"]:
-        if r["name"] in (cfg.get("exclude") or []) or r.get("commits", 0) == 0:
+        excluded = {e.lower() for e in (cfg.get("exclude") or [])}
+        if r["name"].lower() in excluded or r.get("commits", 0) == 0:
             continue
         r = dict(r)
         first = dt.date.fromisoformat(r["first"])
@@ -206,7 +207,8 @@ def load(data_path, config_path):
         activity = r["commits"] + r.get("additions", 0) / 250
         r["radius"] = 12 + 9.5 * math.log2(1 + activity)
         r["kind"] = classify(r, cfg, user)
-        r["label"] = (cfg.get("labels") or {}).get(r["name"], r["name"])
+        labels = {k.lower(): v for k, v in (cfg.get("labels") or {}).items()}
+        r["label"] = labels.get(r["name"].lower(), r["name"])
         repos.append(r)
     if not any(r["kind"] == "bcg" for r in repos) and repos:
         max(repos, key=lambda r: r["radius"])["kind"] = "bcg"
