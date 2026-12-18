@@ -5,7 +5,7 @@ Uses the public REST API of the Fink alert broker (no key needed), which
 classifies the alert stream of the Vera C. Rubin Observatory (LSST):
 
 1. `snia_in_tns`: alerts on spectroscopically confirmed Type Ia supernovae
-   registered with the Transient Name Server. From the most recent night,
+   registered with the Transient Name Server. From the last three nights,
    take the nearest one (lowest redshift) with a positive detection.
 2. Otherwise `most_likely_sn`: supernova candidates with a TNS name,
    brightest first.
@@ -82,8 +82,10 @@ def from_lsst(tag, start, confirmed):
                          mjd=a["r:midpointMjdTai"], survey="Rubin"))
     if not good:
         return []
+    # confirmed SNe Ia: anything from the query window (3 nights), since they are
+    # few; candidates: last night only
     last_night = max(g["mjd"] for g in good) - 0.7
-    recent = [g for g in good if g["mjd"] >= last_night]
+    recent = good if confirmed else [g for g in good if g["mjd"] >= last_night]
     key = (lambda g: (g["redshift"], g["mag"])) if confirmed else (lambda g: g["mag"])
     best = {}
     for g in sorted(recent, key=key):  # one entry per supernova, best first
