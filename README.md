@@ -5,7 +5,7 @@
 <p align="center">
   <img src="https://raw.githubusercontent.com/Zescalante/Zescalante/output/cluster.webp" width="100%" alt="My GitHub repositories drawn as a galaxy cluster. Each galaxy is a repo, sized by how much work I put into it and coloured by how recently I committed. My dissertation pipeline, icl_pipe, sits at the centre.">
 </p>
-<p align="center"><sub>My GitHub, drawn as a galaxy cluster. Every galaxy is a repo, and each morning a real supernova from the previous night's sky lights up whichever one I worked on most recently. <a href="#how-to-read-the-cluster">How to read it</a></sub></p>
+<p align="center"><sub>My GitHub, drawn as a <a href="#how-to-read-the-cluster">galaxy cluster</a>. Every galaxy is a repo, and each morning a real supernova from the previous night's sky lights up whichever one I worked on most recently.</sub></p>
 
 ## What I work with
 
