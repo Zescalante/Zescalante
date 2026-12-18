@@ -1,0 +1,26 @@
+{
+  "name": "SN 2026ally",
+  "type": "SN Ia",
+  "redshift": 0.331,
+  "band": "i",
+  "mag": 22.7,
+  "mjd": 61391.2044489049,
+  "survey": "Rubin",
+  "date": "2026-12-17",
+  "lookback_gyr": 3.7,
+  "broker": "Fink",
+  "history": [
+    {
+      "name": "SN 2026ajoi",
+      "shown": "2026-12-17"
+    },
+    {
+      "name": "AT 2026amnp",
+      "shown": "2026-12-18"
+    },
+    {
+      "name": "SN 2026ally",
+      "shown": "2026-12-18"
+    }
+  ]
+}
