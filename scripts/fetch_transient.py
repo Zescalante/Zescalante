@@ -12,8 +12,11 @@ classifies the alert stream of the Vera C. Rubin Observatory (LSST):
 3. Otherwise Fink's ZTF "SN candidate" stream, named through Fink's TNS
    resolver.
 
-If nothing new is found or the APIs are down, the previous file is left
-alone; the renderer only draws a supernova seen in the last 7 days.
+A supernova shown in the last 30 days is skipped in favour of the next
+best one (Rubin re-observes the same nearby events night after night); the
+list of recently shown events travels inside transient.json. If the APIs are
+down, the previous file is left alone; the renderer only draws a supernova
+seen in the last 7 days.
 
 Usage: python scripts/fetch_transient.py [--out data/transient.json]
 """
@@ -78,57 +81,90 @@ def from_lsst(tag, start, confirmed):
                          band=a.get("r:band"), mag=round(mag, 1),
                          mjd=a["r:midpointMjdTai"], survey="Rubin"))
     if not good:
-        return None
+        return []
     last_night = max(g["mjd"] for g in good) - 0.7
     recent = [g for g in good if g["mjd"] >= last_night]
-    if confirmed:
-        return min(recent, key=lambda g: (g["redshift"], g["mag"]))
-    return min(recent, key=lambda g: g["mag"])
+    key = (lambda g: (g["redshift"], g["mag"])) if confirmed else (lambda g: g["mag"])
+    best = {}
+    for g in sorted(recent, key=key):  # one entry per supernova, best first
+        best.setdefault(g["name"], g)
+    return list(best.values())
 
 
 def from_ztf(start):
     alerts = post(ZTF + "/latests", {"class": "SN candidate", "n": 200, "startdate": start})
     named = [a for a in alerts if clean(a.get("d:tns"))]
     if not named:
-        return None
+        return []
     best = min(named, key=lambda a: a["i:magpsf"])
     tns = post(ZTF + "/resolver", {"resolver": "tns", "name": best["i:objectId"], "reverse": True})
     name = next((t["d:fullname"] for t in tns if t["d:fullname"].startswith("SN")), None) or \
         (tns[0]["d:fullname"] if tns else best["i:objectId"])
     z = next((clean(t.get("d:redshift")) for t in tns if clean(t.get("d:redshift"))), None)
-    return dict(name=name, type=clean(best.get("d:tns")), redshift=float(z) if z else None,
-                band="gr"[best["i:fid"] - 1] if best["i:fid"] in (1, 2) else "",
-                mag=round(best["i:magpsf"], 1), mjd=best["i:jd"] - 2400000.5, survey="ZTF")
+    return [dict(name=name, type=clean(best.get("d:tns")), redshift=float(z) if z else None,
+                 band="gr"[best["i:fid"] - 1] if best["i:fid"] in (1, 2) else "",
+                 mag=round(best["i:magpsf"], 1), mjd=best["i:jd"] - 2400000.5, survey="ZTF")]
+
+
+REPEAT_DAYS = 30   # don't show the same supernova again within this many days
+HISTORY_DAYS = 90
+
+
+def load_history(path, today):
+    """Supernovae shown recently, carried along inside transient.json."""
+    try:
+        prev = json.loads(Path(path).read_text())
+    except (OSError, ValueError):
+        return []
+    history = prev.get("history") or ([{"name": prev["name"], "shown": prev["date"]}]
+                                      if prev.get("name") and prev.get("date") else [])
+    return [h for h in history
+            if (today - dt.date.fromisoformat(h["shown"])).days <= HISTORY_DAYS]
 
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", default=ROOT / "data" / "transient.json")
     a = ap.parse_args()
+    today = dt.datetime.now(dt.timezone.utc).date()
+    history = load_history(a.out, today)
+    shown = {h["name"] for h in history
+             if (today - dt.date.fromisoformat(h["shown"])).days <= REPEAT_DAYS}
     start = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=3)).strftime("%Y-%m-%d %H:%M:%S")
     attempts = [
         ("Rubin confirmed SNe Ia", lambda: from_lsst("snia_in_tns", start, True)),
         ("Rubin SN candidates", lambda: from_lsst("most_likely_sn", start, False)),
         ("ZTF SN candidates", lambda: from_ztf(start)),
     ]
+    chosen, repeat = None, None
     for label, fetch in attempts:
         try:
-            sn = fetch()
+            candidates = fetch()
         except Exception as e:  # network trouble or an API change: try the next source
             print(f"  {label}: failed ({e})", file=sys.stderr)
             continue
-        if sn:
-            seen = MJD0 + dt.timedelta(days=sn["mjd"])
-            sn["date"] = seen.date().isoformat()
-            if sn["redshift"]:
-                sn["lookback_gyr"] = round(lookback_gyr(sn["redshift"]), 2)
-            sn["broker"] = "Fink"
-            Path(a.out).write_text(json.dumps(sn, indent=2) + "\n")
-            print(f"  {label}: {sn['name']} ({sn.get('type')}, z={sn.get('redshift')}, "
-                  f"{sn['band']}={sn['mag']}) on {sn['date']}")
-            return
-        print(f"  {label}: nothing suitable")
-    print("no new supernova; keeping the previous one (if any)")
+        fresh = [c for c in candidates if c["name"] not in shown]
+        print(f"  {label}: {len(candidates)} found, {len(fresh)} not shown in the last "
+              f"{REPEAT_DAYS} days")
+        if fresh:
+            chosen = (label, fresh[0])
+            break
+        if candidates and not repeat:
+            repeat = (label, candidates[0])
+    chosen = chosen or repeat  # everything was shown recently: repeat the best one
+    if not chosen:
+        print("no supernova found; keeping the previous one (if any)")
+        return
+    label, sn = chosen
+    seen = MJD0 + dt.timedelta(days=sn["mjd"])
+    sn["date"] = seen.date().isoformat()
+    if sn["redshift"]:
+        sn["lookback_gyr"] = round(lookback_gyr(sn["redshift"]), 2)
+    sn["broker"] = "Fink"
+    sn["history"] = history + [{"name": sn["name"], "shown": today.isoformat()}]
+    Path(a.out).write_text(json.dumps(sn, indent=2) + "\n")
+    print(f"  picked {sn['name']} ({sn.get('type')}, z={sn.get('redshift')}, "
+          f"{sn['band']}={sn['mag']}) from {label}, seen {sn['date']}")
 
 
 if __name__ == "__main__":
