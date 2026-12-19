@@ -527,7 +527,7 @@ def annotate_transient(d, sn, fonts):
     line2 = [kind]
     if sn.get("redshift"):
         line2.append(f'z = {sn["redshift"]:.3f}')
-    line2.append(f'{sn["band"]} = {sn["mag"]} mag')
+    line2.append(f'{sn["mag"]} mag ({sn["band"]}-band)' if sn.get("band") else f'{sn["mag"]} mag')
     line2.append(f'{sn["survey"]}, {sn["date"]}')
     if sn.get("lookback_gyr"):
         g = sn["lookback_gyr"]
