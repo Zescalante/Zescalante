@@ -34,15 +34,23 @@ jobs:
       - name: Install dependencies
         run: pip install -r requirements.txt
 
-      - name: Restore the last supernova
+      - name: Restore yesterday's data
         run: |
           mkdir -p data
-          git fetch --depth=1 origin output 2>/dev/null \
-            && git show origin/output:transient.json > data/transient.json \
-            || echo "No previous supernova."
+          if git fetch --depth=1 origin output 2>/dev/null; then
+            git show origin/output:repos.json > data/repos.json || rm -f data/repos.json
+            git show origin/output:transient.json > data/transient.json || rm -f data/transient.json
+          else
+            echo "No previous data."
+          fi
 
       - name: Collect repo data
+        # if GitHub's API is down, keep yesterday's repo data so the supernova still updates
+        continue-on-error: true
         run: python scripts/fetch_repos.py
+
+      - name: Check repo data exists
+        run: test -s data/repos.json
 
       - name: Find last night's supernova
         continue-on-error: true

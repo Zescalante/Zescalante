@@ -25,6 +25,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -45,8 +46,17 @@ def api(path, body=None):
                  **({"Authorization": f"Bearer {TOKEN}"} if TOKEN else {})},
         method="POST" if body is not None else "GET",
     )
-    with urllib.request.urlopen(req, timeout=30) as resp:
-        return json.loads(resp.read())
+    for attempt in range(5):  # retry GitHub's occasional 5xx / rate-limit hiccups
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                return json.loads(resp.read())
+        except urllib.error.HTTPError as e:
+            if e.code < 500 and e.code != 429 or attempt == 4:
+                raise
+        except urllib.error.URLError:
+            if attempt == 4:
+                raise
+        time.sleep(5 * 2 ** attempt)
 
 
 def owned_repos(user):
