@@ -1,0 +1,126 @@
+{
+  "user": "Zescalante",
+  "generated": "2026-12-26",
+  "repos": [
+    {
+      "name": "DATA1030-Fall2024",
+      "owner": "Zescalante",
+      "language": "Jupyter Notebook",
+      "fork": true,
+      "commits": 41,
+      "additions": 1543,
+      "first": "2024-09-13",
+      "last": "2024-12-03"
+    },
+    {
+      "name": "DATA1030-Final-Project",
+      "owner": "Zescalante",
+      "language": "Jupyter Notebook",
+      "fork": false,
+      "commits": 50,
+      "additions": 6565,
+      "first": "2024-10-01",
+      "last": "2024-12-15"
+    },
+    {
+      "name": "DATA1050-SQL-Project",
+      "owner": "Zescalante",
+      "language": "Jupyter Notebook",
+      "fork": false,
+      "commits": 14,
+      "additions": 1193,
+      "first": "2026-01-10",
+      "last": "2026-01-11"
+    },
+    {
+      "name": "Zescalante",
+      "owner": "Zescalante",
+      "language": "Python",
+      "fork": false,
+      "commits": 3,
+      "additions": 17,
+      "first": "2026-12-15",
+      "last": "2026-12-18"
+    },
+    {
+      "name": "Zescalante.github.io",
+      "owner": "Zescalante",
+      "language": "HTML",
+      "fork": false,
+      "commits": 19,
+      "additions": 1884,
+      "first": "2026-12-20",
+      "last": "2026-12-25"
+    },
+    {
+      "name": "icl_pipe",
+      "owner": "Zescalante",
+      "language": "Python",
+      "fork": false,
+      "commits": 19,
+      "additions": 14220,
+      "first": "2026-07-17",
+      "last": "2026-07-23"
+    },
+    {
+      "name": "kilter-ability",
+      "owner": "Zescalante",
+      "language": "Jupyter Notebook",
+      "fork": false,
+      "commits": 15,
+      "additions": 6869,
+      "first": "2026-12-25",
+      "last": "2026-12-26"
+    },
+    {
+      "name": "neetcode-gpt",
+      "owner": "Zescalante",
+      "language": "Python",
+      "fork": false,
+      "commits": 30,
+      "additions": 515,
+      "first": "2026-09-02",
+      "last": "2026-09-17"
+    },
+    {
+      "name": "neetcode-submissions",
+      "owner": "Zescalante",
+      "language": "Python",
+      "fork": false,
+      "commits": 491,
+      "additions": 14300,
+      "first": "2026-06-29",
+      "last": "2026-09-10"
+    },
+    {
+      "name": "steam-discount-causal",
+      "owner": "Zescalante",
+      "language": "Jupyter Notebook",
+      "fork": false,
+      "commits": 16,
+      "additions": 8069,
+      "first": "2026-11-25",
+      "last": "2026-12-18"
+    },
+    {
+      "name": "lovoccs_pipe",
+      "owner": "astroenglert",
+      "language": "sed",
+      "fork": false,
+      "commits": 6,
+      "additions": 111,
+      "first": "2025-11-10",
+      "last": "2025-11-18"
+    },
+    {
+      "name": "PHYS2550-Final-Project",
+      "owner": "jade-ducharme",
+      "language": "Jupyter Notebook",
+      "fork": false,
+      "commits": 7,
+      "additions": 245,
+      "first": "2024-05-08",
+      "last": "2024-05-15"
+    }
+  ]
+}

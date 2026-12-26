@@ -1,0 +1,66 @@
+{
+  "name": "SN 2026afrj",
+  "type": "SN Ia",
+  "redshift": 0.0743,
+  "band": "z",
+  "mag": 21.1,
+  "mjd": 61399.3278935,
+  "survey": "Rubin",
+  "date": "2026-12-25",
+  "lookback_gyr": 0.98,
+  "broker": "Fink",
+  "history": [
+    {
+      "name": "SN 2026ajoi",
+      "shown": "2026-12-17"
+    },
+    {
+      "name": "AT 2026amnp",
+      "shown": "2026-12-18"
+    },
+    {
+      "name": "SN 2026ally",
+      "shown": "2026-12-18"
+    },
+    {
+      "name": "SN 2026amex",
+      "shown": "2026-12-19"
+    },
+    {
+      "name": "SN 2026ahna",
+      "shown": "2026-12-19"
+    },
+    {
+      "name": "SN 2026amom",
+      "shown": "2026-12-19"
+    },
+    {
+      "name": "SN 2026ajpf",
+      "shown": "2026-12-20"
+    },
+    {
+      "name": "AT 2021hlg",
+      "shown": "2026-12-21"
+    },
+    {
+      "name": "SN 2026afxj",
+      "shown": "2026-12-22"
+    },
+    {
+      "name": "AT 2026ameh",
+      "shown": "2026-12-23"
+    },
+    {
+      "name": "AT 2026amtl",
+      "shown": "2026-12-24"
+    },
+    {
+      "name": "SN 2026wex",
+      "shown": "2026-12-25"
+    },
+    {
+      "name": "SN 2026afrj",
+      "shown": "2026-12-26"
+    }
+  ]
+}
